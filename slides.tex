@@ -1,0 +1,745 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+
+\pgfplotsset{compat=1.18}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\definecolor{myblue}{RGB}{20,55,110}
+\definecolor{mygreen}{RGB}{20,125,95}
+
+\setbeamercolor{structure}{fg=myblue}
+\setbeamercolor{frametitle}{bg=myblue,fg=white}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{block title}{bg=myblue,fg=white}
+\setbeamercolor{block body}{bg=blue!5}
+
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamertemplate{footline}{
+    \leavevmode%
+    \hbox{
+        \begin{beamercolorbox}[
+            wd=.85\paperwidth,
+            ht=2.5ex,
+            dp=1ex,
+            left
+        ]{author in head/foot}
+        \hspace{1em}Customer Churn Prediction
+        \end{beamercolorbox}
+        \begin{beamercolorbox}[
+            wd=.15\paperwidth,
+            ht=2.5ex,
+            dp=1ex,
+            center
+        ]{date in head/foot}
+        \insertframenumber/\inserttotalframenumber
+        \end{beamercolorbox}
+    }
+}
+
+\title[Customer Churn Retention]{
+Customer Churn Retention in Telecommunications
+}
+
+\subtitle{GCI World 2026 September}
+
+\author{Pawan Kumar}
+
+\date{December, 2026}
+
+
+\begin{document}
+\begin{frame}
+    \titlepage
+\end{frame}
+\begin{frame}{Contents}
+\tableofcontents
+\end{frame}
+
+\section{EDA}
+
+\begin{frame}{Exploratory Analysis \& Missingness}
+\footnotesize
+
+\begin{columns}[T,onlytextwidth]
+
+\begin{column}{0.47\textwidth}
+
+\textbf{Dataset Overview}
+
+\vspace{0.15cm}
+
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Initial variables: \textbf{101}
+\item Target variable: \texttt{churn (binary data with nearly balanced observations)}
+\end{itemize}
+
+\vspace{0.15cm}
+
+\textbf{Major Variable Groups}
+%\footnotesize
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item Household and customer information
+\item Account and service characteristics
+\item Revenue and billing
+\item Usage and call volume
+\item Call activity and service behavior
+\end{enumerate}
+
+\textbf{Statistical Interpretation of Missingness}
+
+\vspace{0.15cm}
+
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Missingness varies across variable groups.
+\item Household variables have substantially more missing values.
+\end{itemize}
+
+\end{column}
+
+\begin{column}{0.51\textwidth}
+
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Revenue and usage variables generally have less than 3\% missingness.
+\item Examined call-activity variables have no missing observations.
+\end{itemize}
+
+\textbf{Sidenotes}
+\vspace{0.15cm}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+    \item Missingness is concentrated in household
+and demographic attributes.
+    \item Geographic differences in churn rates
+are descriptive and do not establish causality.
+    \item Usage variables exhibit
+substantial right-skewness.
+    \item Most customers have relatively
+moderate usage levels.
+    \item Certain account and handset characteristics
+show potentially meaningful associations
+with customer churn.
+\end{itemize}
+
+\end{column}
+
+\end{columns}
+
+\end{frame}
+
+\begin{frame}{}
+
+    \begin{figure}
+        \centering
+        \includegraphics[width=0.8\textwidth]{na_hetmp.png}
+        \caption{Heatmap of Missing Values ($\geq 1\%$)}
+        \label{fig:example}
+    \end{figure}
+
+\end{frame}
+
+\section{Data Prerocessing}
+\begin{frame}{Business Problem \& Data Preprocessing}
+\footnotesize
+
+\begin{columns}[T,onlytextwidth]
+
+% Left Column
+\begin{column}{0.48\textwidth}
+\textbf{Business Problem}
+The client wants reduce customer churn while maximizing
+revenue retained per unit of retention expenditure.
+\end{column}
+
+% Right Column
+\begin{column}{0.48\textwidth}
+\textbf{Proposed Solution}
+Create a churn prediction pipeline that combines
+data preprocessing and modeling with risk-based
+segmentation to prioritize high-value customers
+for targeted retention strategies.
+\end{column}
+
+\end{columns}
+
+\vspace{.5cm}
+\begin{columns}[T,onlytextwidth]
+
+\begin{column}{0.46\textwidth}
+
+\textbf{Correlation-Based Feature Reduction}
+
+\vspace{0.15cm}
+
+\centering
+\begin{tabular}{lr}
+\toprule
+Stage & Predictors \\
+\midrule
+After one-hot encoding & 216 \\
+Removed by correlation & 39 \\
+Remaining predictors & 177 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3cm}
+
+\raggedright
+\textbf{Rank Deficiency}
+
+After correlation filtering,
+the design matrix was examined
+for linear dependence.
+\end{column}
+
+\begin{column}{0.51\textwidth}
+
+\textbf{QR Decomposition Results}
+
+\vspace{0.15cm}
+
+\centering
+\begin{tabular}{lr}
+\toprule
+Quantity & Value \\
+\midrule
+Design matrix columns & 178 \\
+Initial matrix rank & 174 \\
+Redundant predictors & 4 \\
+Final predictors & 173 \\
+Final rank with intercept & 174 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.2cm}
+
+\end{column}
+
+\end{columns}
+
+\vspace{0.15cm}
+
+\end{frame}
+
+\section{Modeling}
+\begin{frame}{Logistic Regression}
+\small
+
+In elastic net estimation we minimize:
+$-\frac{1}{n}\ell(\boldsymbol{\beta})
++
+\lambda\left[
+\alpha\|\boldsymbol{\beta}\|_1+
+\frac{1-\alpha}{2}
+\|\boldsymbol{\beta}\|_2^2
+\right]
+$. $\alpha=0$ and $\alpha=1$ correspond to Ridge and Lasso penalties respectively.
+
+\vspace{.25cm}
+Five-fold stratified cross-validation is being used for hyperparameter tuning along with grid search (27 model fits).
+
+\vspace{.25cm}
+
+The statistically significant
+predictors were retained.
+
+\begin{table}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Statistic & Full Model & Reduced Model \\
+\midrule
+Predictors & 173 & 54 \\
+Pseudo \(R^2\) & 0.039189 & 0.036230 \\
+AIC & 93580.536 & 93629.600 \\
+BIC & 95173.724 & 94133.194 \\
+Log-likelihood & -46616.268 & -46759.800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{frame}
+
+\begin{frame}{Extreme Gradient Boost}
+
+\begin{columns}[T,onlytextwidth]
+
+\begin{column}{0.48\textwidth}
+
+\textbf{Why XGBoost?}
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item Captures nonlinear relationships.
+\item Detects interactions among predictors.
+\item Handles complex customer behavior.
+\item Provides an alternative to
+logistic regression.
+\end{itemize}
+
+It builds decision trees sequentially,
+with each new tree improving previous
+predictions.
+
+\[
+\widehat{y}_i =
+\sum_{k=1}^{K} f_k(x_i)
+\]
+
+\end{column}
+
+\begin{column}{0.49\textwidth}
+
+\textbf{Training and tuning:}
+
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item 70,000 training observations
+\item 8 hyperparameter combinations
+\item Trees: 200 or 400
+\item Maximum depth: 3 or 6
+\item Learning rate: 0.05 or 0.10
+\item 5-fold stratified cross-validation
+\item Selection metric: Average Precision
+\end{itemize}
+
+\end{column}
+
+\end{columns}
+\end{frame}
+
+\begin{frame}{Model Comparison and Classification Performance}
+\footnotesize
+
+\centering
+
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{ROC-AUC} &
+\textbf{Accuracy} & \textbf{Churn Recall} \\
+\midrule
+Reduced Logistic Regression & 0.5609 & 0.54 & 0.77 \\
+XGBoost & 0.6940 & 0.63 & 0.64 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.1cm}
+
+\begin{table}
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{3}{c}{Class 0} 
+& \multicolumn{3}{c}{Class 1}
+& \\
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+Model
+& Precision & Recall & F1
+& Precision & Recall & F1
+& Accuracy \\
+\midrule
+Reduced Logistic
+& 0.59 & 0.32 & 0.41
+& 0.53 & 0.77 & 0.63
+& 0.54 \\
+
+XGBoost
+& 0.64 & 0.63 & 0.63
+& 0.63 & 0.64 & 0.64
+& 0.63 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}
+
+\begin{columns}[T,onlytextwidth]
+
+\begin{column}{0.48\textwidth}
+
+\textbf{Reduced Logistic Regression}
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item Identifies 77\% of actual churners.
+\item Correctly identifies only 32\%
+of retained customers.
+\item Lower overall discrimination
+(ROC-AUC = 0.5609).
+\end{itemize}
+
+\end{column}
+
+
+\begin{column}{0.49\textwidth}
+
+\textbf{XGBoost}
+\vspace{0.15cm}
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item Identifies 64\% of actual churners.
+\item Correctly identifies 63\%
+of retained customers.
+\item Higher overall discrimination
+(ROC-AUC = 0.6940).
+\end{itemize}
+
+\end{column}
+
+\end{columns}
+
+\raggedright
+\vspace{0.5cm}
+XGBoost achieved better reported
+ROC-AUC  and accuracy.
+Reduced Logistic Regression
+identified more churners, but produced
+more false alarms among retained customers.
+\end{frame}
+
+
+\begin{frame}{Target Customers}
+
+\raggedright
+\small
+\begin{itemize}
+    \item Customers are ranked by predicted churn probability (indicating risk).
+    \item  And, the risk scores can be divided into ten deciles.
+    \item The business can prioritize customers with the
+highest predicted churn probabilities.
+    \item A 10\% targeting strategy selects approximately
+10,000 customers with the highest predicted risk.
+\end{itemize}
+
+\vspace{.15cm}
+
+\begin{table}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Target Share & Customers &
+Mean Risk & Risk Cutoff \\
+\midrule
+5\%  & 5,000  & 0.8390 & 0.7793 \\
+10\% & 10,000 & 0.7922 & 0.7170 \\
+20\% & 20,000 & 0.7349 & 0.6440 \\
+30\% & 30,000 & 0.6958 & 0.5924 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\end{frame}
+
+\section{Action Plan}
+\begin{frame}{Customer Segmentation}
+\scriptsize
+
+\begin{columns}[T,onlytextwidth]
+
+\begin{column}{0.49\textwidth}
+
+\textbf{\normalsize RFM Segmentation}
+
+\vspace{0.3cm}
+
+\begin{tabular}{lp{4.0cm}}
+\toprule
+Component & Telecom Proxy \\
+\midrule
+Recency & Equipment age (\texttt{eqpdays}) \\[0.15cm]
+Frequency & Engagement based on usage,
+subscribers and phones \\[0.15cm]
+Monetary & Mean customer revenue
+(\texttt{rev\_Mean}) \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4cm}
+
+\textbf{Composite RFM Score}
+
+\vspace{0.15cm}
+
+Each component receives a score from 1 to 5.
+
+\[
+RFM_i = R_i + F_i + M_i
+\]
+
+Total score ranges from 3 to 15.
+
+\vspace{0.2cm}
+
+\textit{Note: Equipment age is a proxy for
+recency rather than actual transaction recency.}
+
+\end{column}
+
+\begin{column}{0.49\textwidth}
+
+\textbf{\normalsize ABC Analysis}
+
+\vspace{0.3cm}
+
+ABC analysis classifies customers according
+to their contribution to total revenue.
+
+\vspace{0.3cm}
+
+\begin{tabular}{lll}
+\toprule
+Segment & Revenue Share & Value \\
+\midrule
+A & First 80\% & High \\
+B & Next 15\% & Medium \\
+C & Final 5\% & Low \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4cm}
+
+\textbf{Cumulative Revenue Share}
+
+\vspace{0.15cm}
+
+For customers ordered by decreasing revenue:
+
+\[
+S_k =
+\frac{\sum_{i=1}^{k} M_i}
+{\sum_{i=1}^{N} M_i}
+\]
+
+where $M_i$ denotes customer monetary value.
+
+\vspace{0.2cm}
+
+\textit{Purpose: Identify customers whose
+retention may have greater financial impact.}
+
+\end{column}
+
+\end{columns}
+
+\end{frame}
+\begin{frame}{Customer Prioritization}
+\small
+
+Customers have been classified using two dimensions:
+
+\begin{enumerate}
+    \item Predicted churn risk from XGBoost.
+    \item Revenue contribution from ABC analysis.
+\end{enumerate}
+
+\begin{table}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Customer Segment &
+Customers &
+Mean Risk &
+Mean Revenue \\
+\midrule
+High Risk / A & 5,937 & 0.7917 & 79.67 \\
+High Risk / B & 2,586 & 0.7925 & 34.34 \\
+High Risk / C & 1,475 & 0.7936 & 19.71 \\
+Other / A & 53,595 & 0.4628 & 78.77 \\
+Other / B & 22,985 & 0.4632 & 34.43 \\
+Other / C & 13,381 & 0.4627 & 19.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{frame}
+
+\begin{frame}{Solution}
+\footnotesize
+
+\begin{columns}[T,onlytextwidth]
+
+% LEFT COLUMN
+\begin{column}{0.48\textwidth}
+
+\textbf{1. Prioritize High-Risk Customers}
+
+\vspace{0.15cm}
+
+\begin{itemize}
+    \item \textbf{High Risk / A (5,937):}
+    Personalized retention offers, loyalty rewards,
+    and dedicated customer support.
+
+    \vspace{0.15cm}
+
+    \item \textbf{High Risk / B (2,586):}
+    Targeted discounts, plan upgrades,
+    and proactive customer engagement.
+
+    \vspace{0.15cm}
+
+    \item \textbf{High Risk / C (1,475):}
+    Low-cost automated retention campaigns.
+\end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{2. Address Potential Churn Drivers}
+
+\vspace{0.15cm}
+
+\begin{itemize}
+    \item Offer handset upgrades for customers
+    with older equipment.
+
+    \item Recommend suitable plans based on
+    usage patterns and overage charges.
+
+\end{itemize}
+
+\end{column}
+
+\hfill
+
+% RIGHT COLUMN
+\begin{column}{0.48\textwidth}
+
+\begin{itemize}
+    \item Improve service quality and
+    customer support.
+\end{itemize}
+\textbf{3. Implementation and Evaluation}
+
+\vspace{0.15cm}
+
+\begin{itemize}
+    \item Initially prioritize
+    \textbf{8,523 high-risk customers}
+    in ABC segments A and B.
+
+    \vspace{0.15cm}
+
+    \item Test retention offers using
+    randomized control groups.
+
+    \vspace{0.15cm}
+
+    \item Monitor:
+    \begin{itemize}
+        \item Churn reduction
+        \item Retention costs
+        \item Incremental revenue
+        \item Campaign ROI
+    \end{itemize}
+
+    \vspace{0.15cm}
+
+    \item Periodically update churn predictions
+    and customer segments.
+\end{itemize}
+
+\end{column}
+
+\end{columns}
+
+\end{frame}
+
+\section{Discussion \& References}
+\begin{frame}{Limitations}
+\footnotesize
+
+\begin{columns}[T,onlytextwidth]
+
+\begin{column}{0.48\textwidth}
+
+\textbf{Limitations}
+\footnotesize
+\vspace{.15cm}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+
+\item Missing-value imputation may introduce bias.
+
+\item Correlation-based feature removal may not be optimal.
+
+\item Statistical significance does not
+imply causality.
+
+\item Data leakage might have occured during cross-validation
+
+\item Model comparisons require identical
+preprocessing and evaluation procedures.
+
+\item Did not consider controlling FDR e.g., Benjamini-Hochberg mehod during multiple hypothesis testing
+
+\end{itemize}
+
+\end{column}
+
+\begin{column}{0.49\textwidth}
+
+\begin{itemize}
+
+\item Logistic regression assumptions were not fully examined
+
+\item Missing uncertainty estimates for model performance i.e., confidence intervals
+
+\item A random train-test split was used rather than testing predictions on future customer observations.
+
+\item Equipment age was used as a proxy for recency rather than actual customer transaction recency.
+
+\item Sensitive demographic variables may introduce disparities in churn predictions and customer targeting.
+\end{itemize}
+
+\vspace{1.5cm}
+
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{References}
+
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\setlength{\parskip}{0pt}
+
+\item Faraway, J. J. (2021).
+\textit{Linear Models with Python}.
+
+\item Hastie, T., Tibshirani, R.,
+and Friedman, J. (2009).
+\textit{The Elements of Statistical Learning}.
+Springer.
+
+\item Zou, H. and Hastie, T. (2005).
+Regularization and variable selection
+via the elastic net. \textit{JRSS B}.
+
+\item Chen, T. and Guestrin, C. (2016).
+XGBoost: A Scalable Tree Boosting System.
+\textit{KDD}.
+
+\end{enumerate}
+\end{frame}
+
+\end{document}
